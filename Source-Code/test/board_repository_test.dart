@@ -1,4 +1,4 @@
-﻿import "package:flutter_test/flutter_test.dart";
+import "package:flutter_test/flutter_test.dart";
 import "package:shared_preferences/shared_preferences.dart";
 import "package:needora/data/storage_service.dart";
 import "package:needora/data/repositories/relief_request_repository.dart";
@@ -43,7 +43,7 @@ void main() {
       final repo = ReliefRequestRepository(StorageService());
       await repo.saveAll([
         ReliefRequest(id: "a", title: "Water", category: "Water & Sanitation", locationLabel: "North", severity: 3, urgencyScore: 30, missingInfoFields: const ["hazard"], verifiedInfoFields: const [], status: RequestStatus.newReport, recommendedAction: "", createdAt: DateTime(2026,1,1)),
-        ReliefRequest(id: "b", title: "Power", category: "Power/Access", locationLabel: "East", severity: 5, urgencyScore: 80, missingInfoFields: const [], verifiedInfoFields: const ["hazard"], status: RequestStatus.ready, recommendedAction: "", createdAt: DateTime(2026,1,1)),
+        ReliefRequest(id: "b", title: "Power", category: "Power/Access", locationLabel: "East", contactInfo: "+91-90000-00009", severity: 5, urgencyScore: 80, missingInfoFields: const [], verifiedInfoFields: const ["hazard"], status: RequestStatus.ready, recommendedAction: "", createdAt: DateTime(2026,1,1)),
       ]);
       final list = await repo.list();
       expect(list.where((r) => r.hasInfoGaps).length, 1);

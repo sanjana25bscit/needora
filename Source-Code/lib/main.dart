@@ -1,11 +1,11 @@
-﻿import "package:material_ui/material_ui.dart";
+import "package:material_ui/material_ui.dart";
 import "app.dart";
-
 import "data/storage_service.dart";
 import "data/repositories/relief_request_repository.dart";
 import "data/repositories/readiness_guide_repository.dart";
 import "data/repositories/triage_session_repository.dart";
 import "data/repositories/seed_repository.dart";
+import "data/repositories/activity_log_repository.dart";
 import "theme/theme_controller.dart";
 
 Future<void> main() async {
@@ -17,6 +17,7 @@ Future<void> main() async {
   final requests = ReliefRequestRepository(storage);
   final guides = ReadinessGuideRepository(storage);
   final triage = TriageSessionRepository(storage);
+  final activityLog = ActivityLogRepository(storage);
   final seed = SeedRepository(storage, requests, guides, triage);
   await seed.ensureSeeded();
 
@@ -27,5 +28,7 @@ Future<void> main() async {
     guides: guides,
     triage: triage,
     seed: seed,
+    activityLog: activityLog,
+    showSplash: true,
   ));
 }

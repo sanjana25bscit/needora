@@ -1,4 +1,4 @@
-﻿import "package:flutter_test/flutter_test.dart";
+import "package:flutter_test/flutter_test.dart";
 import "package:shared_preferences/shared_preferences.dart";
 import "package:needora/data/storage_service.dart";
 import "package:needora/data/repositories/relief_request_repository.dart";
@@ -27,7 +27,7 @@ void main() {
       expect(list.first.urgencyScore, greaterThan(0));
 
       final progress = await guides.loadCompletions();
-      expect(progress.keys, contains("guide-prevent-1"));
+      expect(progress.keys, contains("guide-flood-1"));
       expect(await triage.list(), isEmpty);
     });
 

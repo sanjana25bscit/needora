@@ -1,4 +1,4 @@
-﻿import "package:material_ui/material_ui.dart";
+import "package:material_ui/material_ui.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:shared_preferences/shared_preferences.dart";
 import "package:needora/app.dart";
@@ -28,6 +28,8 @@ Future<void> _pumpApp(WidgetTester tester) async {
     seed: seed,
   ));
   await tester.pumpAndSettle();
+  await tester.tap(find.text("Board"));
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -41,7 +43,6 @@ void main() {
 
     await tester.tap(find.text("Information gaps only"));
     await tester.pumpAndSettle();
-    // requests with no gaps should be filtered out
     expect(find.textContaining("Minor cuts reported"), findsNothing);
   });
 
@@ -53,4 +54,3 @@ void main() {
     expect(find.textContaining("Insulin needed"), findsNothing);
   });
 }
-

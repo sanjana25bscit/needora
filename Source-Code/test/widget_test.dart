@@ -12,7 +12,7 @@ import "package:needora/theme/theme_controller.dart";
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets("Needora boots, switches all 4 tabs, and cycles theme mode", (tester) async {
+  testWidgets("Needora boots, switches all 5 tabs, and cycles theme mode", (tester) async {
     SharedPreferences.setMockInitialValues({});
     final storage = StorageService();
     final theme = ThemeController(storage);
@@ -33,11 +33,15 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
+    expect(find.text("Welcome to Needora"), findsOneWidget);
+
+    await tester.tap(find.text("Board"));
+    await tester.pumpAndSettle();
     expect(find.text("Relief Prioritization Board"), findsOneWidget);
 
     await tester.tap(find.text("Guides"));
     await tester.pumpAndSettle();
-    expect(find.text("Prevention, Readiness & Safe Action"), findsOneWidget);
+    expect(find.text("Disaster Guides & Checklists"), findsOneWidget);
 
     await tester.tap(find.text("Activity"));
     await tester.pumpAndSettle();
@@ -45,7 +49,7 @@ void main() {
 
     await tester.tap(find.text("Progress"));
     await tester.pumpAndSettle();
-    expect(find.text("Progress & Results"), findsOneWidget);
+    expect(find.text("Progress & History"), findsOneWidget);
 
     // Cycle theme mode: system -> light -> dark
     final themeBtn = find.byIcon(Icons.brightness_auto_rounded);

@@ -1,4 +1,4 @@
-﻿import "package:flutter_test/flutter_test.dart";
+import "package:flutter_test/flutter_test.dart";
 import "package:needora/models/prioritization_engine.dart";
 import "package:needora/models/priority_tier.dart";
 import "package:needora/models/relief_request.dart";
@@ -31,6 +31,7 @@ void main() {
         missingInfoFields: const ["accessStatus", "headcount", "medicalNeed", "hazard"],
         verifiedInfoFields: const [],
         locationLabel: "Shelter A",
+        contactInfo: "+91-90000-00001",
       );
       expect(r.missingCriticalInfo, containsAll(["accessStatus", "headcount", "medicalNeed", "hazard"]));
       expect(r.cautionFlags.length, 4);
@@ -46,6 +47,7 @@ void main() {
         missingInfoFields: const ["accessStatus", "headcount"],
         verifiedInfoFields: const ["accessStatus"],
         locationLabel: "Sector 2",
+        contactInfo: "+91-90000-00002",
       );
       expect(r.missingCriticalInfo, ["headcount"]);
       expect(r.cautionFlags.length, 1);

@@ -1,4 +1,4 @@
-﻿import "package:material_ui/material_ui.dart";
+import "package:material_ui/material_ui.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:shared_preferences/shared_preferences.dart";
 import "package:needora/app.dart";
@@ -28,6 +28,8 @@ Future<ReliefRequestRepository> _pumpApp(WidgetTester tester) async {
     seed: seed,
   ));
   await tester.pumpAndSettle();
+  await tester.tap(find.text("Board"));
+  await tester.pumpAndSettle();
   return requests;
 }
 
@@ -46,9 +48,10 @@ void main() {
     final checklist = find.text("Missing information checklist");
     await tester.scrollUntilVisible(checklist, 200, scrollable: find.byType(Scrollable).last);
     expect(checklist, findsOneWidget);
-    // mark first missing field as verified
     final checkbox = find.byType(CheckboxListTile).first;
     await tester.scrollUntilVisible(checkbox, 200, scrollable: find.byType(Scrollable).last);
+    await tester.ensureVisible(checkbox);
+    await tester.pumpAndSettle();
     await tester.tap(checkbox);
     await tester.pumpAndSettle();
 

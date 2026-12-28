@@ -1,4 +1,4 @@
-﻿import "package:material_ui/material_ui.dart";
+import "package:material_ui/material_ui.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:shared_preferences/shared_preferences.dart";
 import "package:needora/app.dart";
@@ -39,10 +39,9 @@ void main() {
 
     await tester.tap(find.text("Guides"));
     await tester.pumpAndSettle();
-    expect(find.text("Prevention, Readiness & Safe Action"), findsOneWidget);
+    expect(find.text("Disaster Guides & Checklists"), findsOneWidget);
 
-    // expand first playbook/guide tile and toggle a checkbox
-    final tile = find.text("Flood prevention before rains");
+    final tile = find.text("Floods: Prevention & Safe Response");
     await tester.ensureVisible(tile);
     await tester.tap(tile);
     await tester.pumpAndSettle();

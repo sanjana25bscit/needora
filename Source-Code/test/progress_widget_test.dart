@@ -1,4 +1,3 @@
-﻿
 import "package:flutter_test/flutter_test.dart";
 import "package:shared_preferences/shared_preferences.dart";
 import "package:needora/app.dart";
@@ -33,17 +32,18 @@ Future<void> _pumpApp(WidgetTester tester) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets("progress dashboard renders metrics and history sections", (tester) async {
+  testWidgets("progress dashboard renders metrics, charts, and history sections", (tester) async {
     await _pumpApp(tester);
 
     await tester.tap(find.text("Progress"));
     await tester.pumpAndSettle();
 
-    expect(find.text("Progress & Results"), findsOneWidget);
-    expect(find.text("Triage activity"), findsOneWidget);
-    expect(find.text("Board metrics"), findsOneWidget);
-    expect(find.text("Readiness checklist completion"), findsOneWidget);
-    expect(find.text("Attempt history"), findsOneWidget);
+    expect(find.text("Progress & History"), findsOneWidget);
+    expect(find.text("Triage performance"), findsOneWidget);
+    expect(find.text("Board & activity summary"), findsOneWidget);
+    expect(find.text("Request status distribution"), findsOneWidget);
+    expect(find.text("Learning achievements"), findsOneWidget);
+    expect(find.text("Triage attempt history"), findsOneWidget);
     expect(find.text("Requests triaged"), findsOneWidget);
   });
 }
