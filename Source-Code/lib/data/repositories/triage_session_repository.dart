@@ -3,6 +3,7 @@ import "../../models/triage.dart";
 
 class TriageSessionRepository {
   static const key = "triage_sessions_v1";
+  static const int maxSessions = 100;
   final StorageService _storage;
   TriageSessionRepository(this._storage);
 
@@ -21,13 +22,18 @@ class TriageSessionRepository {
   }
 
   Future<void> saveAll(List<ActivityResult> items) async {
-    await _storage.writeJsonList(key, items.map((e) => e.toMap()).toList());
+    final bounded = items.length > maxSessions ? items.sublist(0, maxSessions) : items;
+    await _storage.writeJsonList(key, bounded.map((e) => e.toMap()).toList());
   }
 
   Future<void> add(ActivityResult result) async {
     final items = await list();
-    items.add(result);
+    items.insert(0, result);
     await saveAll(items);
+  }
+
+  Future<void> clear() async {
+    await _storage.remove(key);
   }
 
   Future<int> totalScore() async {

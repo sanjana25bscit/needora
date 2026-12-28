@@ -10,14 +10,28 @@ class StorageService {
 
   Future<SharedPreferences> get _prefs async => _prefsFactory();
 
-  Future<String?> readRaw(String key) async => (await _prefs).getString(key);
+  Future<String?> readRaw(String key) async {
+    try {
+      return (await _prefs).getString(key);
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<void> writeRaw(String key, String value) async {
-    await (await _prefs).setString(key, value);
+    try {
+      await (await _prefs).setString(key, value);
+    } catch (_) {
+      // Ignore storage write errors so offline UI stays responsive.
+    }
   }
 
   Future<void> remove(String key) async {
-    await (await _prefs).remove(key);
+    try {
+      await (await _prefs).remove(key);
+    } catch (_) {
+      // Ignore storage removal errors.
+    }
   }
 
   /// Reads a JSON list. Returns [] and resets the key when missing, empty,

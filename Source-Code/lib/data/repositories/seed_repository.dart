@@ -19,9 +19,9 @@ class SeedRepository {
 
   Future<void> ensureSeeded() async {
     final done = await _storage.readRaw(seededKey);
-    if (done == "1") return;
-
     final existingRequests = await _requests.list();
+    if (done == "1" && existingRequests.isNotEmpty) return;
+
     if (existingRequests.isEmpty) {
       await _requests.saveAll(SeedData.reliefRequests());
     } else {
