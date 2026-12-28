@@ -150,47 +150,81 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             title: "Emergency overview",
                             subtitle: "Live snapshot stored offline on this device.",
                           ),
-                          GridView.count(
-                            crossAxisCount: cols,
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            crossAxisSpacing: AppSpacing.sm,
-                            mainAxisSpacing: AppSpacing.sm,
-                            childAspectRatio: cols == 4 ? 1.7 : 1.55,
-                            children: [
-                              MetricTile(
-                                label: "Total requests",
-                                value: "$total",
-                                icon: Icons.assignment_outlined,
-                                color: scheme.primary,
-                                subtitle: "$withGaps with info gaps",
-                                onTap: () => widget.onNavigateTab?.call(1),
-                              ),
-                              MetricTile(
-                                label: "Critical active",
-                                value: "$critical",
-                                icon: Icons.error_outline_rounded,
-                                color: scheme.error,
-                                subtitle: "Verify & escalate",
-                                onTap: () => widget.onNavigateTab?.call(1),
-                              ),
-                              MetricTile(
-                                label: "Pending review",
-                                value: "$pending",
-                                icon: Icons.pending_actions_rounded,
-                                color: AppTheme.warning(brightness),
-                                subtitle: "Awaiting action",
-                                onTap: () => widget.onNavigateTab?.call(1),
-                              ),
-                              MetricTile(
-                                label: "Ready / completed",
-                                value: "$completed",
-                                icon: Icons.check_circle_outline_rounded,
-                                color: AppTheme.success(brightness),
-                                subtitle: "${d.triageCount} triage drills",
-                                onTap: () => widget.onNavigateTab?.call(4),
-                              ),
-                            ],
+                          LayoutBuilder(
+                            builder: (context, gridConstraints) {
+                              final tiles = [
+                                MetricTile(
+                                  label: "Total requests",
+                                  value: "$total",
+                                  icon: Icons.assignment_outlined,
+                                  color: scheme.primary,
+                                  subtitle: "$withGaps with info gaps",
+                                  onTap: () => widget.onNavigateTab?.call(1),
+                                ),
+                                MetricTile(
+                                  label: "Critical active",
+                                  value: "$critical",
+                                  icon: Icons.error_outline_rounded,
+                                  color: scheme.error,
+                                  subtitle: "Verify & escalate",
+                                  onTap: () => widget.onNavigateTab?.call(1),
+                                ),
+                                MetricTile(
+                                  label: "Pending review",
+                                  value: "$pending",
+                                  icon: Icons.pending_actions_rounded,
+                                  color: AppTheme.warning(brightness),
+                                  subtitle: "Awaiting action",
+                                  onTap: () => widget.onNavigateTab?.call(1),
+                                ),
+                                MetricTile(
+                                  label: "Ready / completed",
+                                  value: "$completed",
+                                  icon: Icons.check_circle_outline_rounded,
+                                  color: AppTheme.success(brightness),
+                                  subtitle: "${d.triageCount} triage drills",
+                                  onTap: () => widget.onNavigateTab?.call(4),
+                                ),
+                              ];
+                              if (cols == 4) {
+                                return IntrinsicHeight(
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      for (var i = 0; i < tiles.length; i++) ...[
+                                        if (i > 0) const SizedBox(width: AppSpacing.sm),
+                                        Expanded(child: tiles[i]),
+                                      ],
+                                    ],
+                                  ),
+                                );
+                              }
+                              return Column(
+                                children: [
+                                  IntrinsicHeight(
+                                    child: Row(
+                                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                                      children: [
+                                        Expanded(child: tiles[0]),
+                                        const SizedBox(width: AppSpacing.sm),
+                                        Expanded(child: tiles[1]),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: AppSpacing.sm),
+                                  IntrinsicHeight(
+                                    child: Row(
+                                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                                      children: [
+                                        Expanded(child: tiles[2]),
+                                        const SizedBox(width: AppSpacing.sm),
+                                        Expanded(child: tiles[3]),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
                           ),
                           const SizedBox(height: AppSpacing.lg),
                           const SectionHeader(

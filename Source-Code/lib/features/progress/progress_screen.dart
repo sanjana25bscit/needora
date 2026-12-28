@@ -247,38 +247,47 @@ class _ProgressScreenState extends State<ProgressScreen> {
                     const SizedBox(height: AppSpacing.md),
                     Text("Learning achievements", style: Theme.of(context).textTheme.titleMedium),
                     const SizedBox(height: AppSpacing.xs),
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.sm,
-                      children: [
-                        for (final a in achievements)
-                          Container(
-                            width: 210,
-                            padding: const EdgeInsets.all(AppSpacing.sm),
-                            decoration: BoxDecoration(
-                              color: a.$3 ? scheme.secondaryContainer.withValues(alpha: 0.55) : scheme.surfaceContainerLow,
-                              borderRadius: AppRadius.card,
-                              border: Border.all(
-                                color: a.$3 ? scheme.secondary : scheme.outlineVariant,
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(a.$4, color: a.$3 ? scheme.secondary : scheme.onSurfaceVariant),
-                                const SizedBox(width: AppSpacing.xs),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(a.$1, style: Theme.of(context).textTheme.labelLarge),
-                                      Text(a.$2, style: Theme.of(context).textTheme.labelSmall),
-                                    ],
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final cardWidth = constraints.maxWidth < 460
+                            ? constraints.maxWidth
+                            : (constraints.maxWidth >= 860
+                                ? (constraints.maxWidth - AppSpacing.sm * 3) / 4
+                                : (constraints.maxWidth - AppSpacing.sm) / 2);
+                        return Wrap(
+                          spacing: AppSpacing.sm,
+                          runSpacing: AppSpacing.sm,
+                          children: [
+                            for (final a in achievements)
+                              Container(
+                                width: cardWidth,
+                                padding: const EdgeInsets.all(AppSpacing.sm),
+                                decoration: BoxDecoration(
+                                  color: a.$3 ? scheme.secondaryContainer.withValues(alpha: 0.55) : scheme.surfaceContainerLow,
+                                  borderRadius: AppRadius.card,
+                                  border: Border.all(
+                                    color: a.$3 ? scheme.secondary : scheme.outlineVariant,
                                   ),
                                 ),
-                              ],
-                            ),
-                          ),
-                      ],
+                                child: Row(
+                                  children: [
+                                    Icon(a.$4, color: a.$3 ? scheme.secondary : scheme.onSurfaceVariant),
+                                    const SizedBox(width: AppSpacing.xs),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(a.$1, style: Theme.of(context).textTheme.labelLarge),
+                                          Text(a.$2, style: Theme.of(context).textTheme.labelSmall),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        );
+                      },
                     ),
                     const SizedBox(height: AppSpacing.md),
                     Text("Checklist completion ($doneCheckItems/$totalCheckItems)", style: Theme.of(context).textTheme.titleMedium),
