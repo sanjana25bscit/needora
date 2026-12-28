@@ -1,6 +1,7 @@
 import "package:flutter/foundation.dart";
 import "package:material_ui/material_ui.dart";
 import "../../app_scope.dart";
+import "../../core/widgets/empty_state.dart";
 import "../../models/activity_entry.dart";
 import "../../models/triage.dart";
 import "../../theme/app_theme.dart";
@@ -85,6 +86,16 @@ class _ActivityScreenState extends State<ActivityScreen> {
     return FutureBuilder<List<ActivityResult>>(
       future: _historyFuture,
       builder: (context, snap) {
+        if (snap.hasError && !_started) {
+          return EmptyState(
+            icon: Icons.error_outline_rounded,
+            title: "Could not load triage history",
+            message: "Unable to read saved triage sessions. Try again.",
+            actionLabel: "Retry",
+            actionIcon: Icons.refresh_rounded,
+            onAction: _reloadHistory,
+          );
+        }
         final history = snap.data ?? const <ActivityResult>[];
         if (_started && _finished) {
           return _SummaryView(

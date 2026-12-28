@@ -2,6 +2,7 @@ import "package:flutter/foundation.dart";
 import "package:material_ui/material_ui.dart";
 import "../../app_scope.dart";
 import "../../core/utils/date_utils.dart";
+import "../../core/widgets/empty_state.dart";
 import "../../core/widgets/metric_tile.dart";
 import "../../core/widgets/section_header.dart";
 import "../../models/activity_entry.dart";
@@ -97,6 +98,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return FutureBuilder<_DashboardData>(
       future: _future,
       builder: (context, snap) {
+        if (snap.hasError) {
+          return EmptyState(
+            icon: Icons.error_outline_rounded,
+            title: "Could not load overview",
+            message: "Local relief metrics could not be read. Try again.",
+            actionLabel: "Retry",
+            actionIcon: Icons.refresh_rounded,
+            onAction: _reload,
+          );
+        }
         if (!snap.hasData) {
           return const Center(child: CircularProgressIndicator());
         }

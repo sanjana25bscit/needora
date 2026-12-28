@@ -2,6 +2,7 @@ import "package:flutter/foundation.dart";
 import "package:material_ui/material_ui.dart";
 import "../../app_scope.dart";
 import "../../core/utils/date_utils.dart";
+import "../../core/widgets/empty_state.dart";
 import "../../models/activity_entry.dart";
 import "../../models/priority_tier.dart";
 import "../../models/readiness_guide.dart";
@@ -116,6 +117,16 @@ class _ProgressScreenState extends State<ProgressScreen> {
     return FutureBuilder<_ProgressData>(
       future: _future,
       builder: (context, snap) {
+        if (snap.hasError) {
+          return EmptyState(
+            icon: Icons.error_outline_rounded,
+            title: "Could not load progress",
+            message: "Unable to read local progress metrics. Try again.",
+            actionLabel: "Retry",
+            actionIcon: Icons.refresh_rounded,
+            onAction: _reload,
+          );
+        }
         if (!snap.hasData) return const Center(child: CircularProgressIndicator());
         final d = snap.data!;
         final best = d.results.isEmpty ? 0 : d.results.map((e) => e.score).reduce((a, b) => a > b ? a : b);

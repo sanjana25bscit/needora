@@ -1,6 +1,7 @@
 import "package:flutter/foundation.dart";
 import "package:material_ui/material_ui.dart";
 import "../../app_scope.dart";
+import "../../core/widgets/empty_state.dart";
 import "../../models/activity_entry.dart";
 import "../../models/readiness_guide.dart";
 import "../../theme/tokens.dart";
@@ -119,6 +120,19 @@ class _GuidesScreenState extends State<GuidesScreen> {
     return FutureBuilder<Map<String, List<String>>>(
       future: _progressFuture,
       builder: (context, snap) {
+        if (snap.hasError) {
+          return EmptyState(
+            icon: Icons.error_outline_rounded,
+            title: "Could not load guides",
+            message: "Unable to read local checklist progress. Try again.",
+            actionLabel: "Retry",
+            actionIcon: Icons.refresh_rounded,
+            onAction: _reload,
+          );
+        }
+        if (snap.connectionState == ConnectionState.waiting && !snap.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
         final progress = snap.data ?? const <String, List<String>>{};
         final totalItems = _guides.fold<int>(0, (s, g) => s + g.items.length);
         final doneItems = _guides.fold<int>(0, (s, g) {

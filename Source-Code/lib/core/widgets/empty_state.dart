@@ -5,6 +5,7 @@ class EmptyState extends StatelessWidget {
   final String title;
   final String message;
   final String? actionLabel;
+  final IconData actionIcon;
   final VoidCallback? onAction;
 
   const EmptyState({
@@ -13,6 +14,7 @@ class EmptyState extends StatelessWidget {
     required this.title,
     required this.message,
     this.actionLabel,
+    this.actionIcon = Icons.filter_alt_off_rounded,
     this.onAction,
   });
 
@@ -34,7 +36,7 @@ class EmptyState extends StatelessWidget {
               const SizedBox(height: 14),
               OutlinedButton.icon(
                 onPressed: onAction,
-                icon: const Icon(Icons.filter_alt_off_rounded, size: 18),
+                icon: Icon(actionIcon, size: 18),
                 label: Text(actionLabel!),
               ),
             ],

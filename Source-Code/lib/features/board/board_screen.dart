@@ -92,7 +92,17 @@ class _BoardScreenState extends State<BoardScreen> {
     return FutureBuilder<List<ReliefRequest>>(
       future: _future,
       builder: (context, snap) {
-        if (snap.connectionState == ConnectionState.waiting) {
+        if (snap.hasError) {
+          return EmptyState(
+            icon: Icons.error_outline_rounded,
+            title: "Could not load board",
+            message: "Unable to read local relief requests. Try again.",
+            actionLabel: "Retry",
+            actionIcon: Icons.refresh_rounded,
+            onAction: _reload,
+          );
+        }
+        if (snap.connectionState == ConnectionState.waiting && !snap.hasData) {
           return const Center(child: CircularProgressIndicator());
         }
         final all = snap.data ?? const <ReliefRequest>[];
