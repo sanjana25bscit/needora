@@ -34,6 +34,23 @@ class ReliefRequestRepository {
     await saveAll(items);
   }
 
+  Future<ReliefRequest?> findById(String id) async {
+    final items = await list();
+    for (final item in items) {
+      if (item.id == id) return item;
+    }
+    return null;
+  }
+
+  Future<bool> delete(String id) async {
+    final items = await list();
+    final before = items.length;
+    items.removeWhere((e) => e.id == id);
+    if (items.length == before) return false;
+    await saveAll(items);
+    return true;
+  }
+
   Future<void> updateStatus(String id, RequestStatus status) async {
     final items = await list();
     final idx = items.indexWhere((e) => e.id == id);

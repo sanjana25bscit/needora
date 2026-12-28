@@ -444,6 +444,7 @@ class _RecentActivityCard extends StatelessWidget {
   IconData _iconFor(ActivityKind kind) => switch (kind) {
         ActivityKind.requestCreated => Icons.add_circle_outline_rounded,
         ActivityKind.requestUpdated => Icons.edit_outlined,
+        ActivityKind.requestDeleted => Icons.delete_outline_rounded,
         ActivityKind.statusChanged => Icons.swap_horiz_rounded,
         ActivityKind.gapVerified => Icons.verified_outlined,
         ActivityKind.checklistUpdated => Icons.checklist_rounded,

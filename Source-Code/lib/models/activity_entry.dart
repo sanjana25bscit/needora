@@ -1,6 +1,7 @@
 enum ActivityKind {
   requestCreated,
   requestUpdated,
+  requestDeleted,
   statusChanged,
   gapVerified,
   checklistUpdated,

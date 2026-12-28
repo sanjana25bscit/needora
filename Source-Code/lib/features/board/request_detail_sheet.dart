@@ -57,6 +57,33 @@ class _RequestDetailSheetState extends State<RequestDetailSheet> {
     }
   }
 
+  Future<void> _deleteRequest() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text("Delete relief request?"),
+        content: Text("Remove \"${_req.title}\" from the local prioritization board? This cannot be undone."),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text("Cancel")),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Theme.of(ctx).colorScheme.error),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text("Delete"),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+    final scope = AppScope.of(context);
+    await scope.requests.delete(_req.id);
+    await scope.activityLog.log(
+      kind: ActivityKind.requestDeleted,
+      title: "Deleted relief request",
+      detail: _req.title,
+    );
+    if (mounted) Navigator.of(context).pop(_req);
+  }
+
   Future<void> _save() async {
     final note = _note.text.trim();
     final verified = List<String>.from(_verified);
@@ -165,13 +192,25 @@ class _RequestDetailSheetState extends State<RequestDetailSheet> {
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: AppSpacing.sm),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton.icon(
-                  onPressed: _editFullRequest,
-                  icon: const Icon(Icons.edit_outlined, size: 18),
-                  label: const Text("Edit request"),
-                ),
+              Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _editFullRequest,
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    label: const Text("Edit request"),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _deleteRequest,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: scheme.error,
+                      side: BorderSide(color: scheme.error.withValues(alpha: 0.5)),
+                    ),
+                    icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                    label: const Text("Delete request"),
+                  ),
+                ],
               ),
               const SizedBox(height: AppSpacing.md),
               const _Section(title: "Request context"),
