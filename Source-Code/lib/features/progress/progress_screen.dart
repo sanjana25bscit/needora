@@ -230,6 +230,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
                                         child: LinearProgressIndicator(
                                           value: r,
                                           minHeight: 8,
+                                          semanticsLabel: "${st.label} requests",
+                                          semanticsValue: "$c of ${d.requests.length}",
                                           color: color,
                                           backgroundColor: scheme.surfaceContainerHighest,
                                         ),
@@ -303,7 +305,12 @@ class _ProgressScreenState extends State<ProgressScreen> {
                             const SizedBox(height: 4),
                             ClipRRect(
                               borderRadius: AppRadius.chip,
-                              child: LinearProgressIndicator(value: pct, minHeight: 8),
+                              child: LinearProgressIndicator(
+                                value: pct,
+                                minHeight: 8,
+                                semanticsLabel: "$label checklist progress",
+                                semanticsValue: "${(pct * 100).round()} percent",
+                              ),
                             ),
                           ],
                         ),

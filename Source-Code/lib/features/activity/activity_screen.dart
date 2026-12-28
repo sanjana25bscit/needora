@@ -369,7 +369,13 @@ class _ScenarioFlow extends StatelessWidget {
                 Text("Score: $score/$max", style: Theme.of(context).textTheme.labelLarge),
                 IconButton(tooltip: "Exit exercise", onPressed: onExit, icon: const Icon(Icons.close)),
               ]),
-              LinearProgressIndicator(value: currentNum / sessionTotal, minHeight: 8, borderRadius: BorderRadius.circular(8)),
+              LinearProgressIndicator(
+                value: currentNum / sessionTotal,
+                minHeight: 8,
+                borderRadius: BorderRadius.circular(8),
+                semanticsLabel: "Triage drill progress",
+                semanticsValue: "Scenario $currentNum of $sessionTotal",
+              ),
               const SizedBox(height: AppSpacing.xs),
               Row(children: [
                 _MiniMetric(label: "Safety", value: "$safetyPoints"),
@@ -566,7 +572,13 @@ class _ScoreRow extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [Expanded(child: Text(label)), Text("$value/$max")]),
         const SizedBox(height: 4),
-        LinearProgressIndicator(value: v.clamp(0.0, 1.0), minHeight: 8, borderRadius: BorderRadius.circular(8)),
+        LinearProgressIndicator(
+          value: v.clamp(0.0, 1.0),
+          minHeight: 8,
+          borderRadius: BorderRadius.circular(8),
+          semanticsLabel: label,
+          semanticsValue: "$value of $max",
+        ),
       ]),
     );
   }

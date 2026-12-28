@@ -119,6 +119,8 @@ class RequestCard extends StatelessWidget {
                       child: LinearProgressIndicator(
                         value: completeness / 100.0,
                         minHeight: 5,
+                        semanticsLabel: "Information completeness",
+                        semanticsValue: "$completeness percent",
                         color: completeness >= 80
                             ? AppTheme.success(brightness)
                             : completeness >= 50

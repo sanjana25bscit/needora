@@ -184,7 +184,12 @@ class _GuidesScreenState extends State<GuidesScreen> {
                             const SizedBox(height: AppSpacing.sm),
                             ClipRRect(
                               borderRadius: AppRadius.chip,
-                              child: LinearProgressIndicator(value: pct, minHeight: 10),
+                              child: LinearProgressIndicator(
+                                value: pct,
+                                minHeight: 10,
+                                semanticsLabel: "Overall readiness progress",
+                                semanticsValue: "${(pct * 100).round()} percent",
+                              ),
                             ),
                             const SizedBox(height: AppSpacing.xs),
                             Text(
@@ -279,7 +284,12 @@ class _GuideCard extends StatelessWidget {
                 Expanded(
                   child: ClipRRect(
                     borderRadius: AppRadius.chip,
-                    child: LinearProgressIndicator(value: ratio, minHeight: 5),
+                    child: LinearProgressIndicator(
+                      value: ratio,
+                      minHeight: 5,
+                      semanticsLabel: "${guide.title} checklist completion",
+                      semanticsValue: "$doneCount of ${guide.items.length}",
+                    ),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.xs),
