@@ -38,6 +38,8 @@ class _AddRequestScreenState extends State<AddRequestScreen> {
   late bool _headcountUnknown;
   late bool _medicalUnknown;
   late bool _hazardUnknown;
+  bool _dirty = false;
+  bool _saving = false;
 
   static const _categories = [
     "Medical",
@@ -125,7 +127,13 @@ class _AddRequestScreenState extends State<AddRequestScreen> {
       };
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please fix the highlighted fields before saving.")),
+      );
+      return;
+    }
+    setState(() => _saving = true);
     final now = DateTime.now();
     final base = ReliefRequest(
       id: widget.existing?.id ?? "rr-${now.millisecondsSinceEpoch}",
@@ -163,7 +171,28 @@ class _AddRequestScreenState extends State<AddRequestScreen> {
       detail: "${finalReq.title} (${finalReq.tier.label}, score ${finalReq.urgencyScore})",
       timestamp: now,
     );
-    if (mounted) Navigator.of(context).pop(finalReq);
+    if (mounted) {
+      _dirty = false;
+      Navigator.of(context).pop(finalReq);
+    }
+  }
+
+  Future<void> _confirmDiscard() async {
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text("Discard unsaved changes?"),
+        content: const Text("You have unsaved edits on this relief request."),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text("Keep editing")),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text("Discard")),
+        ],
+      ),
+    );
+    if (discard == true && mounted) {
+      setState(() => _dirty = false);
+      Navigator.of(context).pop();
+    }
   }
 
   @override
@@ -184,7 +213,12 @@ class _AddRequestScreenState extends State<AddRequestScreen> {
     );
     final scheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
+    return PopScope(
+      canPop: !_dirty || _saving,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _confirmDiscard();
+      },
+      child: Scaffold(
       appBar: AppBar(title: Text(_isEditing ? "Edit relief request" : "Add relief request")),
       body: SafeArea(
         child: Form(
@@ -204,8 +238,13 @@ class _AddRequestScreenState extends State<AddRequestScreen> {
                           labelText: "Title *",
                           hintText: "Short description of relief need",
                         ),
-                        validator: (v) => (v == null || v.trim().isEmpty) ? "Title is required" : null,
-                        onChanged: (_) => setState(() {}),
+                        validator: (v) {
+                          final t = (v ?? "").trim();
+                          if (t.isEmpty) return "Title is required";
+                          if (t.length < 4) return "Enter at least 4 characters";
+                          return null;
+                        },
+                        onChanged: (_) => setState(() => _dirty = true),
                       ),
                       const SizedBox(height: AppSpacing.md),
                       TextFormField(
@@ -215,14 +254,17 @@ class _AddRequestScreenState extends State<AddRequestScreen> {
                           hintText: "Optional contact name or group",
                           prefixIcon: Icon(Icons.person_outline_rounded),
                         ),
-                        onChanged: (_) => setState(() {}),
+                        onChanged: (_) => setState(() => _dirty = true),
                       ),
                       const SizedBox(height: AppSpacing.md),
                       DropdownButtonFormField<String>(
                         initialValue: _category,
                         decoration: const InputDecoration(labelText: "Emergency category"),
                         items: _categories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
-                        onChanged: (v) => setState(() => _category = v ?? _category),
+                        onChanged: (v) => setState(() {
+                          _category = v ?? _category;
+                          _dirty = true;
+                        }),
                       ),
                       const SizedBox(height: AppSpacing.md),
                       TextFormField(
@@ -232,7 +274,7 @@ class _AddRequestScreenState extends State<AddRequestScreen> {
                           hintText: "Area / shelter / landmark",
                           prefixIcon: Icon(Icons.place_outlined),
                         ),
-                        onChanged: (_) => setState(() {}),
+                        onChanged: (_) => setState(() => _dirty = true),
                       ),
                       const SizedBox(height: AppSpacing.md),
                       Row(
@@ -250,7 +292,7 @@ class _AddRequestScreenState extends State<AddRequestScreen> {
                                 if (t.isNotEmpty && t.length < 5) return "Enter at least 5 characters";
                                 return null;
                               },
-                              onChanged: (_) => setState(() {}),
+                              onChanged: (_) => setState(() => _dirty = true),
                             ),
                           ),
                           const SizedBox(width: AppSpacing.sm),
@@ -268,9 +310,16 @@ class _AddRequestScreenState extends State<AddRequestScreen> {
                                 if (t.isEmpty) return null;
                                 final n = int.tryParse(t);
                                 if (n == null || n < 0) return "Invalid count";
+                                if (n > 100000) return "Max 100,000";
                                 return null;
                               },
-                              onChanged: (_) => setState(() {}),
+                              onChanged: (v) => setState(() {
+                                _dirty = true;
+                                final parsed = int.tryParse(v.trim());
+                                if (parsed != null && parsed > 0) {
+                                  _headcountUnknown = false;
+                                }
+                              }),
                             ),
                           ),
                         ],
@@ -431,7 +480,7 @@ class _AddRequestScreenState extends State<AddRequestScreen> {
                       ),
                       const SizedBox(height: AppSpacing.lg),
                       FilledButton.icon(
-                        onPressed: _save,
+                        onPressed: _saving ? null : _save,
                         icon: const Icon(Icons.save_rounded),
                         label: Text(_isEditing ? "Update request" : "Save request"),
                       ),
@@ -443,6 +492,7 @@ class _AddRequestScreenState extends State<AddRequestScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 }

@@ -122,6 +122,8 @@ class ReliefRequest {
     }
     if (affectedPeople < 0) {
       errors["affectedPeople"] = "Affected people count cannot be negative.";
+    } else if (affectedPeople > 100000) {
+      errors["affectedPeople"] = "Affected people count exceeds maximum (100,000).";
     }
     if (severity < 1 || severity > 5) {
       errors["severity"] = "Severity must be between 1 and 5.";
