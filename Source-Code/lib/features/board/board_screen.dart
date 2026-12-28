@@ -24,10 +24,15 @@ class BoardScreen extends StatefulWidget {
 
 class _BoardScreenState extends State<BoardScreen> {
   late Future<List<ReliefRequest>> _future;
+  final TextEditingController _searchCtrl = TextEditingController();
   String _query = "";
   String _category = "All";
+  RequestStatus? _statusFilter;
   bool _gapsOnly = false;
   BoardSort _sort = BoardSort.priority;
+
+  bool get _hasActiveFilters =>
+      _query.isNotEmpty || _category != "All" || _statusFilter != null || _gapsOnly;
 
   @override
   void initState() {
@@ -46,8 +51,19 @@ class _BoardScreenState extends State<BoardScreen> {
 
   @override
   void dispose() {
+    _searchCtrl.dispose();
     widget.refreshListenable?.removeListener(_onRefreshSignal);
     super.dispose();
+  }
+
+  void _clearFilters() {
+    _searchCtrl.clear();
+    setState(() {
+      _query = "";
+      _category = "All";
+      _statusFilter = null;
+      _gapsOnly = false;
+    });
   }
 
   void _onRefreshSignal() {
@@ -80,11 +96,18 @@ class _BoardScreenState extends State<BoardScreen> {
           return const Center(child: CircularProgressIndicator());
         }
         final all = snap.data ?? const <ReliefRequest>[];
-        final categories = ["All", ...{for (final r in all) r.category}];
+        final categorySet = <String>{"All"};
+        var critical = 0;
+        var gaps = 0;
+        var ready = 0;
+        for (final r in all) {
+          categorySet.add(r.category);
+          if (r.tier == PriorityTier.critical) critical++;
+          if (r.hasInfoGaps) gaps++;
+          if (r.status == RequestStatus.ready) ready++;
+        }
+        final categories = categorySet.toList();
         final filtered = _applyFilters(all);
-        final critical = all.where((r) => r.tier == PriorityTier.critical).length;
-        final gaps = all.where((r) => r.hasInfoGaps).length;
-        final ready = all.where((r) => r.status == RequestStatus.ready).length;
 
         return Scaffold(
           floatingActionButton: FloatingActionButton.extended(
@@ -147,10 +170,21 @@ class _BoardScreenState extends State<BoardScreen> {
                         ),
                         const SizedBox(height: AppSpacing.md),
                         TextField(
-                          decoration: const InputDecoration(
-                            prefixIcon: Icon(Icons.search),
+                          controller: _searchCtrl,
+                          decoration: InputDecoration(
+                            prefixIcon: const Icon(Icons.search),
                             hintText: "Search title, family, location, category...",
                             labelText: "Search requests",
+                            suffixIcon: _query.isEmpty
+                                ? null
+                                : IconButton(
+                                    tooltip: "Clear search",
+                                    icon: const Icon(Icons.clear_rounded),
+                                    onPressed: () {
+                                      _searchCtrl.clear();
+                                      setState(() => _query = "");
+                                    },
+                                  ),
                           ),
                           onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
                         ),
@@ -186,6 +220,16 @@ class _BoardScreenState extends State<BoardScreen> {
                               selected: _gapsOnly,
                               onSelected: (v) => setState(() => _gapsOnly = v),
                             ),
+                            DropdownButton<RequestStatus?>(
+                              value: _statusFilter,
+                              underline: const SizedBox.shrink(),
+                              onChanged: (v) => setState(() => _statusFilter = v),
+                              items: [
+                                const DropdownMenuItem<RequestStatus?>(value: null, child: Text("Status: All")),
+                                for (final st in RequestStatus.values)
+                                  DropdownMenuItem<RequestStatus?>(value: st, child: Text("Status: ${st.label}")),
+                              ],
+                            ),
                             DropdownButton<BoardSort>(
                               value: _sort,
                               underline: const SizedBox.shrink(),
@@ -206,7 +250,9 @@ class _BoardScreenState extends State<BoardScreen> {
                             title: all.isEmpty ? "No relief requests yet" : "No matching requests",
                             message: all.isEmpty
                                 ? "Add a relief request to begin prioritization and gap checks."
-                                : "Clear search or adjust category and gap filters to see all requests.",
+                                : "Clear search or adjust category, status, and gap filters to see all requests.",
+                            actionLabel: (all.isNotEmpty && _hasActiveFilters) ? "Clear filters" : null,
+                            onAction: (all.isNotEmpty && _hasActiveFilters) ? _clearFilters : null,
                           )
                         else if (_sort == BoardSort.priority)
                           ..._buildGrouped(filtered)
@@ -237,8 +283,9 @@ class _BoardScreenState extends State<BoardScreen> {
           r.locationLabel.toLowerCase().contains(_query) ||
           r.category.toLowerCase().contains(_query);
       final cat = _category == "All" || r.category == _category;
+      final st = _statusFilter == null || r.status == _statusFilter;
       final gap = !_gapsOnly || r.hasInfoGaps;
-      return q && cat && gap;
+      return q && cat && st && gap;
     }).toList();
 
     list.sort((a, b) => switch (_sort) {
