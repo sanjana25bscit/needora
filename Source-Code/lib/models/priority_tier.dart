@@ -1,4 +1,4 @@
-﻿enum PriorityTier { critical, high, moderate, monitor }
+enum PriorityTier { critical, high, moderate, monitor }
 
 extension PriorityTierX on PriorityTier {
   String get label {
@@ -8,9 +8,9 @@ extension PriorityTierX on PriorityTier {
       case PriorityTier.high:
         return "High";
       case PriorityTier.moderate:
-        return "Moderate";
+        return "Medium";
       case PriorityTier.monitor:
-        return "Monitor";
+        return "Low";
     }
   }
 

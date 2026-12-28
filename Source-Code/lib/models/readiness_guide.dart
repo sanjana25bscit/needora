@@ -1,4 +1,4 @@
-﻿enum GuideKind { prevention, readiness, appropriateAction }
+enum GuideKind { prevention, readiness, appropriateAction }
 
 class ChecklistItem {
   final String id;
@@ -21,12 +21,14 @@ class ReadinessGuide {
   final String id;
   final String title;
   final GuideKind kind;
+  final String category; // e.g., Floods, Earthquakes, Cyclones, Fires, Preparedness
   final String summary;
   final List<ChecklistItem> items;
   const ReadinessGuide({
     required this.id,
     required this.title,
     required this.kind,
+    this.category = "Preparedness",
     required this.summary,
     required this.items,
   });
