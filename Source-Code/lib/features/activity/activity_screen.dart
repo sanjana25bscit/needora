@@ -1,6 +1,7 @@
 import "package:flutter/foundation.dart";
 import "package:material_ui/material_ui.dart";
 import "../../app_scope.dart";
+import "../../models/activity_entry.dart";
 import "../../models/triage.dart";
 import "../../theme/app_theme.dart";
 import "../../theme/tokens.dart";
@@ -123,6 +124,11 @@ class _ActivityScreenState extends State<ActivityScreen> {
                 note: choice.feedback,
               );
               await scope.triage.add(result); // auto-save each attempt
+              await scope.activityLog.log(
+                kind: ActivityKind.triageCompleted,
+                title: correct ? "Triage drill correct" : "Triage drill reviewed",
+                detail: "${scenario.title} (+$gained pts)",
+              );
               setState(() {
                 _answers[scenario.id] = choice.id;
                 _score += gained;
@@ -164,6 +170,28 @@ class _ActivityScreenState extends State<ActivityScreen> {
                   Text(
                     "Practice prioritizing relief requests with incomplete information. Identify the most important gap to clarify first, then choose the safest next action.",
                     style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Container(
+                    padding: const EdgeInsets.all(AppSpacing.sm),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.tertiaryContainer.withValues(alpha: 0.45),
+                      borderRadius: AppRadius.card,
+                      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.school_outlined, size: 18, color: Theme.of(context).colorScheme.tertiary),
+                        const SizedBox(width: AppSpacing.xs),
+                        Expanded(
+                          child: Text(
+                            "Educational decision-support practice only — not an official emergency directive.",
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.md),
                   Card(

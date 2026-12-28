@@ -1,4 +1,5 @@
-﻿import "../storage_service.dart";
+import "../storage_service.dart";
+import "../seed_data.dart";
 import "../../models/readiness_guide.dart";
 
 class ReadinessGuideRepository {
@@ -6,42 +7,8 @@ class ReadinessGuideRepository {
   final StorageService _storage;
   ReadinessGuideRepository(this._storage);
 
-  List<ReadinessGuide> seeded() => const [
-    ReadinessGuide(
-      id: "g-prep-1",
-      title: "Household readiness kit",
-      kind: GuideKind.readiness,
-      summary: "Prepare essentials before an emergency.",
-      items: [
-        ChecklistItem(id: "water", label: "Water for 3 days"),
-        ChecklistItem(id: "food", label: "Non-perishable food"),
-        ChecklistItem(id: "meds", label: "Medications and first aid"),
-        ChecklistItem(id: "docs", label: "Copies of important documents"),
-      ],
-    ),
-    ReadinessGuide(
-      id: "g-prev-1",
-      title: "Flood prevention basics",
-      kind: GuideKind.prevention,
-      summary: "Reduce risk before flooding.",
-      items: [
-        ChecklistItem(id: "drains", label: "Clear drains and gutters"),
-        ChecklistItem(id: "power", label: "Know how to shut off power"),
-        ChecklistItem(id: "route", label: "Plan an evacuation route"),
-      ],
-    ),
-    ReadinessGuide(
-      id: "g-act-1",
-      title: "Appropriate action during hazard",
-      kind: GuideKind.appropriateAction,
-      summary: "Act safely when a hazard is reported.",
-      items: [
-        ChecklistItem(id: "safe", label: "Move to a safe location"),
-        ChecklistItem(id: "call", label: "Contact local emergency services"),
-        ChecklistItem(id: "info", label: "Share accurate headcount and location"),
-      ],
-    ),
-  ];
+  /// Single canonical source of guide definitions.
+  List<ReadinessGuide> seeded() => SeedData.readinessGuides();
 
   Future<Map<String, List<String>>> loadCompletions() async {
     final map = await _storage.readJsonMap(key);
@@ -69,5 +36,18 @@ class ReadinessGuideRepository {
     }
     all[guideId] = current.toList();
     await saveCompletions(all);
+  }
+
+  Future<void> resetGuide(String guideId) async {
+    final all = await loadCompletions();
+    all[guideId] = <String>[];
+    await saveCompletions(all);
+  }
+
+  Future<void> resetAll() async {
+    final empty = <String, List<String>>{
+      for (final g in SeedData.readinessGuides()) g.id: <String>[],
+    };
+    await saveCompletions(empty);
   }
 }

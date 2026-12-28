@@ -1,12 +1,15 @@
 import "package:flutter/foundation.dart";
 import "package:material_ui/material_ui.dart";
 import "../../app_scope.dart";
-import "../../models/relief_request.dart";
+import "../../core/utils/date_utils.dart";
+import "../../models/activity_entry.dart";
 import "../../models/priority_tier.dart";
 import "../../models/readiness_guide.dart";
+import "../../models/relief_request.dart";
 import "../../models/triage.dart";
 import "../../theme/app_theme.dart";
 import "../../theme/tokens.dart";
+import "../../theme/urgency_tokens.dart";
 
 class ProgressScreen extends StatefulWidget {
   final ValueListenable<int>? refreshListenable;
@@ -55,9 +58,17 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final results = await scope.triage.list();
     final requests = await scope.requests.list();
     final progress = await scope.guides.loadCompletions();
+    final logs = await scope.activityLog.list();
     final guides = scope.seed.guides();
     final scenarios = scope.seed.scenarios();
-    return _ProgressData(results: results, requests: requests, completions: progress, guides: guides, scenarios: scenarios);
+    return _ProgressData(
+      results: results,
+      requests: requests,
+      completions: progress,
+      guides: guides,
+      scenarios: scenarios,
+      logs: logs,
+    );
   }
 
   Future<void> _reload() async {
@@ -73,7 +84,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text("Reset local progress?"),
-        content: const Text("This clears saved requests, checklist progress, and triage attempts on this device. This cannot be undone."),
+        content: const Text(
+          "This clears saved requests, checklist progress, triage attempts, and activity history on this device. This cannot be undone.",
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text("Cancel")),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text("Reset")),
@@ -86,6 +99,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
       "relief_requests_v1",
       "readiness_checklist_v1",
       "triage_sessions_v1",
+      "activity_history_v1",
       "seed_v1_done",
     ]) {
       await scope.storage.remove(key);
@@ -96,6 +110,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
+
     return FutureBuilder<_ProgressData>(
       future: _future,
       builder: (context, snap) {
@@ -103,89 +120,233 @@ class _ProgressScreenState extends State<ProgressScreen> {
         final d = snap.data!;
         final best = d.results.isEmpty ? 0 : d.results.map((e) => e.score).reduce((a, b) => a > b ? a : b);
         final latest = d.results.isEmpty ? 0 : d.results.first.score;
+        final correctCount = d.results.where((e) => e.correct).length;
+        final accuracy = d.results.isEmpty ? 0 : ((correctCount / d.results.length) * 100).round();
         final triaged = d.requests.where((r) => r.status != RequestStatus.newReport).length;
         final gapsResolved = d.requests.where((r) => r.missingInfoFields.isEmpty).length;
         final activeCritical = d.requests.where((r) => r.tier == PriorityTier.critical && r.status != RequestStatus.resolved).length;
 
-        final brightness = Theme.of(context).brightness;
+        final totalCheckItems = d.guides.fold<int>(0, (s, g) => s + g.items.length);
+        final doneCheckItems = d.guides.fold<int>(0, (s, g) {
+          final ids = d.completions[g.id] ?? const <String>[];
+          return s + g.items.where((i) => ids.contains(i.id)).length;
+        });
+
+        final statusCounts = {
+          for (final st in RequestStatus.values)
+            st: d.requests.where((r) => r.status == st).length,
+        };
+
+        final achievements = <(String, String, bool, IconData)>[
+          ("First Drill", "Complete 1 triage scenario", d.results.isNotEmpty, Icons.emoji_events_outlined),
+          ("Sharp Eye", "Score 80%+ accuracy", d.results.length >= 2 && accuracy >= 80, Icons.verified_outlined),
+          ("Gap Closer", "Have 2+ requests with zero info gaps", gapsResolved >= 2, Icons.fact_check_outlined),
+          ("Prepared", "Finish 5+ checklist items", doneCheckItems >= 5, Icons.shield_outlined),
+        ];
+
         return ListView(
           padding: const EdgeInsets.all(AppSpacing.md),
           children: [
             Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 960),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Row(children: [
-                    Expanded(child: Text("Progress & Results", style: Theme.of(context).textTheme.headlineSmall)),
-                    TextButton.icon(onPressed: _reset, icon: const Icon(Icons.restart_alt_rounded), label: const Text("Reset")),
-                  ]),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text("Triage activity", style: Theme.of(context).textTheme.titleMedium),
-                  const SizedBox(height: AppSpacing.xs),
-                  Row(children: [
-                    Expanded(child: _MetricCard(label: "Latest score", value: "$latest")),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(child: _MetricCard(label: "Best score", value: "$best")),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(child: _MetricCard(label: "Attempts", value: "${d.results.length}")),
-                  ]),
-                  const SizedBox(height: AppSpacing.md),
-                  Text("Board metrics", style: Theme.of(context).textTheme.titleMedium),
-                  const SizedBox(height: AppSpacing.xs),
-                  Row(children: [
-                    Expanded(child: _MetricCard(label: "Requests triaged", value: "$triaged")),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(child: _MetricCard(label: "Gaps resolved", value: "$gapsResolved")),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(child: _MetricCard(label: "Active critical", value: "$activeCritical", highlight: activeCritical > 0)),
-                  ]),
-                  const SizedBox(height: AppSpacing.md),
-                  Text("Readiness checklist completion", style: Theme.of(context).textTheme.titleMedium),
-                  const SizedBox(height: AppSpacing.xs),
-                  ...[GuideKind.prevention, GuideKind.readiness, GuideKind.appropriateAction].map((kind) {
-                    final g = d.guides.where((x) => x.kind == kind).toList();
-                    final total = g.fold<int>(0, (s, x) => s + x.items.length);
-                    final done = g.fold<int>(0, (s, x) {
-                      final ids = d.completions[x.id] ?? const <String>[];
-                      return s + x.items.where((i) => ids.contains(i.id)).length;
-                    });
-                    final pct = total == 0 ? 0.0 : done / total;
-                    final label = switch (kind) {
-                      GuideKind.prevention => "Prevention",
-                      GuideKind.readiness => "Readiness",
-                      GuideKind.appropriateAction => "Appropriate action",
-                    };
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Row(children: [Expanded(child: Text(label)), Text("${(pct * 100).round()}% ($done/$total)")]),
-                        const SizedBox(height: 4),
-                        LinearProgressIndicator(value: pct, minHeight: 8, borderRadius: BorderRadius.circular(8)),
-                      ]),
-                    );
-                  }),
-                  const SizedBox(height: AppSpacing.md),
-                  Text("Attempt history", style: Theme.of(context).textTheme.titleMedium),
-                  const SizedBox(height: AppSpacing.xs),
-                  if (d.results.isEmpty)
-                    const Padding(padding: EdgeInsets.all(AppSpacing.md), child: Text("No attempts yet. Complete a triage scenario to see results."))
-                  else
-                    ...d.results.map((r) {
-                      final scenario = d.scenarios.where((s) => s.id == r.scenarioId).firstOrNull;
-                      final title = scenario?.title ?? r.scenarioId;
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: AppSpacing.xs),
-                        child: ListTile(
-                          leading: Icon(r.correct ? Icons.check_circle_rounded : Icons.cancel_rounded,
-                              color: r.correct ? AppTheme.success(brightness) : Theme.of(context).colorScheme.error),
-                          title: Text(title),
-                          subtitle: Text("${r.at.toLocal()}".split(".").first),
-                          trailing: Text("+${r.score}", style: Theme.of(context).textTheme.titleMedium),
-                          onTap: () => _showAttemptDetail(context, r, scenario),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: Text("Progress & History", style: Theme.of(context).textTheme.headlineSmall)),
+                        TextButton.icon(onPressed: _reset, icon: const Icon(Icons.restart_alt_rounded), label: const Text("Reset")),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text("Triage performance", style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: AppSpacing.xs),
+                    Row(
+                      children: [
+                        Expanded(child: _MetricCard(label: "Latest score", value: "$latest")),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(child: _MetricCard(label: "Best score", value: "$best")),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(child: _MetricCard(label: "Accuracy", value: "$accuracy%")),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Text("Board & activity summary", style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: AppSpacing.xs),
+                    Row(
+                      children: [
+                        Expanded(child: _MetricCard(label: "Requests triaged", value: "$triaged")),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(child: _MetricCard(label: "Gaps resolved", value: "$gapsResolved")),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(child: _MetricCard(label: "Active critical", value: "$activeCritical", highlight: activeCritical > 0)),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text("Request status distribution", style: Theme.of(context).textTheme.titleMedium),
+                            const SizedBox(height: AppSpacing.sm),
+                            for (final st in RequestStatus.values)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                                child: Builder(builder: (_) {
+                                  final c = statusCounts[st] ?? 0;
+                                  final r = d.requests.isEmpty ? 0.0 : c / d.requests.length;
+                                  final color = switch (st) {
+                                    RequestStatus.newReport => UrgencyToken.of(UrgencyLevel.high, scheme).color,
+                                    RequestStatus.inReview => scheme.tertiary,
+                                    RequestStatus.ready => scheme.secondary,
+                                    RequestStatus.resolved => AppTheme.success(brightness),
+                                  };
+                                  return Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Expanded(child: Text(st.label, style: Theme.of(context).textTheme.labelMedium)),
+                                          Text("$c", style: Theme.of(context).textTheme.labelSmall),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 4),
+                                      ClipRRect(
+                                        borderRadius: AppRadius.chip,
+                                        child: LinearProgressIndicator(
+                                          value: r,
+                                          minHeight: 8,
+                                          color: color,
+                                          backgroundColor: scheme.surfaceContainerHighest,
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                }),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Text("Learning achievements", style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: AppSpacing.xs),
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.sm,
+                      children: [
+                        for (final a in achievements)
+                          Container(
+                            width: 210,
+                            padding: const EdgeInsets.all(AppSpacing.sm),
+                            decoration: BoxDecoration(
+                              color: a.$3 ? scheme.secondaryContainer.withValues(alpha: 0.55) : scheme.surfaceContainerLow,
+                              borderRadius: AppRadius.card,
+                              border: Border.all(
+                                color: a.$3 ? scheme.secondary : scheme.outlineVariant,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(a.$4, color: a.$3 ? scheme.secondary : scheme.onSurfaceVariant),
+                                const SizedBox(width: AppSpacing.xs),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(a.$1, style: Theme.of(context).textTheme.labelLarge),
+                                      Text(a.$2, style: Theme.of(context).textTheme.labelSmall),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Text("Checklist completion ($doneCheckItems/$totalCheckItems)", style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: AppSpacing.xs),
+                    ...[GuideKind.prevention, GuideKind.readiness, GuideKind.appropriateAction].map((kind) {
+                      final g = d.guides.where((x) => x.kind == kind).toList();
+                      final total = g.fold<int>(0, (s, x) => s + x.items.length);
+                      final done = g.fold<int>(0, (s, x) {
+                        final ids = d.completions[x.id] ?? const <String>[];
+                        return s + x.items.where((i) => ids.contains(i.id)).length;
+                      });
+                      final pct = total == 0 ? 0.0 : done / total;
+                      final label = switch (kind) {
+                        GuideKind.prevention => "Prevention",
+                        GuideKind.readiness => "Readiness",
+                        GuideKind.appropriateAction => "Appropriate action",
+                      };
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(children: [Expanded(child: Text(label)), Text("${(pct * 100).round()}% ($done/$total)")]),
+                            const SizedBox(height: 4),
+                            ClipRRect(
+                              borderRadius: AppRadius.chip,
+                              child: LinearProgressIndicator(value: pct, minHeight: 8),
+                            ),
+                          ],
                         ),
                       );
                     }),
-                ]),
+                    const SizedBox(height: AppSpacing.md),
+                    Text("Triage attempt history", style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: AppSpacing.xs),
+                    if (d.results.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.all(AppSpacing.md),
+                        child: Text("No attempts yet. Complete a triage scenario to see results."),
+                      )
+                    else
+                      ...d.results.map((r) {
+                        final scenario = d.scenarios.where((s) => s.id == r.scenarioId).firstOrNull;
+                        final title = scenario?.title ?? r.scenarioId;
+                        return Card(
+                          margin: const EdgeInsets.only(bottom: AppSpacing.xs),
+                          child: ListTile(
+                            leading: Icon(
+                              r.correct ? Icons.check_circle_rounded : Icons.cancel_rounded,
+                              color: r.correct ? AppTheme.success(brightness) : scheme.error,
+                            ),
+                            title: Text(title),
+                            subtitle: Text(formatShortDate(r.at)),
+                            trailing: Text("+${r.score}", style: Theme.of(context).textTheme.titleMedium),
+                            onTap: () => _showAttemptDetail(context, r, scenario),
+                          ),
+                        );
+                      }),
+                    const SizedBox(height: AppSpacing.md),
+                    Text("Activity history (${d.logs.length})", style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: AppSpacing.xs),
+                    if (d.logs.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.all(AppSpacing.md),
+                        child: Text("No logged actions yet. Updates, checklist toggles, and drills are recorded locally."),
+                      )
+                    else
+                      ...d.logs.take(15).map(
+                        (entry) => Card(
+                          margin: const EdgeInsets.only(bottom: AppSpacing.xs),
+                          child: ListTile(
+                            dense: true,
+                            leading: const Icon(Icons.history_rounded, size: 20),
+                            title: Text(entry.title),
+                            subtitle: entry.detail.isEmpty ? null : Text(entry.detail, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            trailing: Text(formatShortDate(entry.timestamp), style: Theme.of(context).textTheme.labelSmall),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -200,23 +361,27 @@ class _ProgressScreenState extends State<ProgressScreen> {
       showDragHandle: true,
       builder: (ctx) => Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text("Past attempt", style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: AppSpacing.sm),
-          Text("Scenario: ${scenario?.title ?? r.scenarioId}"),
-          Text("Correct: ${r.correct ? "Yes" : "No"}"),
-          Text("Score: ${r.score}"),
-          Text("Time: ${r.at.toLocal()}".split(".").first),
-          const SizedBox(height: AppSpacing.sm),
-          Text("Feedback / rationale:", style: Theme.of(context).textTheme.titleSmall),
-          const SizedBox(height: 4),
-          Text(r.note.isEmpty ? (scenario?.recommendedAction ?? "No note") : r.note),
-          if (scenario != null) ...[
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text("Past attempt", style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: AppSpacing.sm),
-            Text("Recommended action: ${scenario.recommendedAction}", style: Theme.of(context).textTheme.bodySmall),
+            Text("Scenario: ${scenario?.title ?? r.scenarioId}"),
+            Text("Correct: ${r.correct ? "Yes" : "No"}"),
+            Text("Score: ${r.score}"),
+            Text("Time: ${formatShortDate(r.at)}"),
+            const SizedBox(height: AppSpacing.sm),
+            Text("Feedback / rationale:", style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 4),
+            Text(r.note.isEmpty ? (scenario?.recommendedAction ?? "No note") : r.note),
+            if (scenario != null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text("Recommended action: ${scenario.recommendedAction}", style: Theme.of(context).textTheme.bodySmall),
+            ],
+            const SizedBox(height: AppSpacing.md),
           ],
-          const SizedBox(height: AppSpacing.md),
-        ]),
+        ),
       ),
     );
   }
@@ -228,7 +393,15 @@ class _ProgressData {
   final Map<String, List<String>> completions;
   final List<ReadinessGuide> guides;
   final List<TriageScenario> scenarios;
-  const _ProgressData({required this.results, required this.requests, required this.completions, required this.guides, required this.scenarios});
+  final List<ActivityEntry> logs;
+  const _ProgressData({
+    required this.results,
+    required this.requests,
+    required this.completions,
+    required this.guides,
+    required this.scenarios,
+    required this.logs,
+  });
 }
 
 class _MetricCard extends StatelessWidget {
@@ -244,12 +417,15 @@ class _MetricCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
         borderRadius: AppRadius.card,
-        border: Border.all(color: color.withValues(alpha: 0.3)),
+        border: Border.all(color: color.withValues(alpha: 0.28)),
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: color, fontWeight: FontWeight.w800)),
-        Text(label, style: Theme.of(context).textTheme.labelSmall),
-      ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: color, fontWeight: FontWeight.w800)),
+          Text(label, style: Theme.of(context).textTheme.labelSmall),
+        ],
+      ),
     );
   }
 }
