@@ -20,6 +20,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
   String _scenarioId = "scn-1";
   bool _started = false;
   bool _finished = false;
+  int _startStep = 0;
   int _step = 0;
   int _score = 0;
   int _safetyPoints = 0;
@@ -67,16 +68,41 @@ class _ActivityScreenState extends State<ActivityScreen> {
 
   void _start(List<TriageScenario> scenarios) {
     final idx = scenarios.indexWhere((s) => s.id == _scenarioId);
+    final start = idx < 0 ? 0 : idx;
     setState(() {
       _started = true;
       _finished = false;
-      _step = idx < 0 ? 0 : idx;
+      _startStep = start;
+      _step = start;
       _score = 0;
       _safetyPoints = 0;
       _gapPoints = 0;
       _answers.clear();
       _attempts.clear();
     });
+  }
+
+  Future<void> _clearHistory() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text("Clear triage history?"),
+        content: const Text("Remove all saved triage drill attempts from this device?"),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text("Cancel")),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text("Clear")),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final scope = AppScope.of(context);
+    await scope.triage.clear();
+    await scope.activityLog.log(
+      kind: ActivityKind.systemReset,
+      title: "Cleared triage history",
+      detail: "Reset saved drill attempts",
+    );
+    await _reloadHistory();
   }
 
   @override
@@ -104,6 +130,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
             score: _score,
             safetyPoints: _safetyPoints,
             gapPoints: _gapPoints,
+            onRetry: () => _start(scenarios),
             onDone: () {
               setState(() {
                 _started = false;
@@ -116,6 +143,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
         if (_started) {
           return _ScenarioFlow(
             scenarios: scenarios,
+            startStep: _startStep,
             step: _step,
             score: _score,
             safetyPoints: _safetyPoints,
@@ -209,7 +237,15 @@ class _ActivityScreenState extends State<ActivityScreen> {
                     child: Padding(
                       padding: const EdgeInsets.all(AppSpacing.md),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text("Past attempt summary", style: Theme.of(context).textTheme.titleMedium),
+                        Row(children: [
+                          Expanded(child: Text("Past attempt summary", style: Theme.of(context).textTheme.titleMedium)),
+                          if (attempts > 0)
+                            TextButton.icon(
+                              onPressed: _clearHistory,
+                              icon: const Icon(Icons.delete_sweep_outlined, size: 18),
+                              label: const Text("Clear history"),
+                            ),
+                        ]),
                         const SizedBox(height: AppSpacing.sm),
                         Row(children: [
                           _Stat(label: "Attempts", value: "$attempts"),
@@ -290,6 +326,7 @@ class _Stat extends StatelessWidget {
 
 class _ScenarioFlow extends StatelessWidget {
   final List<TriageScenario> scenarios;
+  final int startStep;
   final int step;
   final int score;
   final int safetyPoints;
@@ -300,6 +337,7 @@ class _ScenarioFlow extends StatelessWidget {
   final VoidCallback onExit;
   const _ScenarioFlow({
     required this.scenarios,
+    required this.startStep,
     required this.step,
     required this.score,
     required this.safetyPoints,
@@ -315,7 +353,9 @@ class _ScenarioFlow extends StatelessWidget {
     final s = scenarios[step];
     final scheme = Theme.of(context).colorScheme;
     final brightness = Theme.of(context).brightness;
-    final max = scenarios.length * 10;
+    final sessionTotal = (scenarios.length - startStep).clamp(1, scenarios.length);
+    final currentNum = (step - startStep + 1).clamp(1, sessionTotal);
+    final max = sessionTotal * 10;
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.md),
       children: [
@@ -324,12 +364,12 @@ class _ScenarioFlow extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 960),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
-                Text("Scenario ${step + 1}/${scenarios.length}", style: Theme.of(context).textTheme.labelLarge),
+                Text("Scenario $currentNum/$sessionTotal", style: Theme.of(context).textTheme.labelLarge),
                 const Spacer(),
                 Text("Score: $score/$max", style: Theme.of(context).textTheme.labelLarge),
-                IconButton(onPressed: onExit, icon: const Icon(Icons.close)),
+                IconButton(tooltip: "Exit exercise", onPressed: onExit, icon: const Icon(Icons.close)),
               ]),
-              LinearProgressIndicator(value: (step + 1) / scenarios.length, minHeight: 8, borderRadius: BorderRadius.circular(8)),
+              LinearProgressIndicator(value: currentNum / sessionTotal, minHeight: 8, borderRadius: BorderRadius.circular(8)),
               const SizedBox(height: AppSpacing.xs),
               Row(children: [
                 _MiniMetric(label: "Safety", value: "$safetyPoints"),
@@ -413,8 +453,17 @@ class _SummaryView extends StatelessWidget {
   final int score;
   final int safetyPoints;
   final int gapPoints;
+  final VoidCallback onRetry;
   final VoidCallback onDone;
-  const _SummaryView({required this.scenarios, required this.attempts, required this.score, required this.safetyPoints, required this.gapPoints, required this.onDone});
+  const _SummaryView({
+    required this.scenarios,
+    required this.attempts,
+    required this.score,
+    required this.safetyPoints,
+    required this.gapPoints,
+    required this.onRetry,
+    required this.onDone,
+  });
 
   String _guideFor(TriageScenario s) {
     final t = (s.title + s.situation).toLowerCase();
@@ -425,8 +474,9 @@ class _SummaryView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final max = scenarios.length * 10;
-    final pct = max == 0 ? 0 : ((score / max) * 100).round();
+    final count = attempts.isEmpty ? 1 : attempts.length;
+    final max = count * 10;
+    final pct = ((score / max) * 100).round();
     final brightness = Theme.of(context).brightness;
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -487,7 +537,14 @@ class _SummaryView extends StatelessWidget {
                     ),
                   )),
               const SizedBox(height: AppSpacing.md),
-              FilledButton.icon(onPressed: onDone, icon: const Icon(Icons.check_rounded), label: const Text("Done")),
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  FilledButton.icon(onPressed: onDone, icon: const Icon(Icons.check_rounded), label: const Text("Done")),
+                  OutlinedButton.icon(onPressed: onRetry, icon: const Icon(Icons.replay_rounded), label: const Text("Practice again")),
+                ],
+              ),
             ]),
           ),
         ),
