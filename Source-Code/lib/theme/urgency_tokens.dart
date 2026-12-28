@@ -39,40 +39,40 @@ class UrgencyToken {
           level: level,
           label: "High",
           icon: Icons.warning_rounded,
-          color: isDark ? const Color(0xFFFFB960) : const Color(0xFFB26A00),
-          onColor: isDark ? const Color(0xFF3A2000) : Colors.white,
-          container: isDark ? const Color(0xFF5C3700) : const Color(0xFFFFDDB3),
-          onContainer: isDark ? const Color(0xFFFFDDB3) : const Color(0xFF5C3700),
+          color: isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309),
+          onColor: isDark ? const Color(0xFF451A03) : Colors.white,
+          container: isDark ? const Color(0xFF451A03) : const Color(0xFFFEF3C7),
+          onContainer: isDark ? const Color(0xFFFDE68A) : const Color(0xFF78350F),
         );
       case UrgencyLevel.moderate:
         return UrgencyToken(
           level: level,
-          label: "Moderate",
+          label: "Medium",
           icon: Icons.schedule_rounded,
-          color: isDark ? const Color(0xFFE0D170) : const Color(0xFF7A6A00),
-          onColor: isDark ? const Color(0xFF332C00) : Colors.white,
-          container: isDark ? const Color(0xFF4D4300) : const Color(0xFFF0E6A6),
-          onContainer: isDark ? const Color(0xFFF0E6A6) : const Color(0xFF4D4300),
+          color: isDark ? const Color(0xFF60A5FA) : const Color(0xFF1D4ED8),
+          onColor: isDark ? const Color(0xFF172554) : Colors.white,
+          container: isDark ? const Color(0xFF1E3A5F) : const Color(0xFFDBEAFE),
+          onContainer: isDark ? const Color(0xFFBFDBFE) : const Color(0xFF1E3A8A),
         );
       case UrgencyLevel.readyVerified:
         return UrgencyToken(
           level: level,
-          label: "Ready / Verified",
+          label: "Low / Ready",
           icon: Icons.verified_rounded,
-          color: isDark ? const Color(0xFF7DD6A8) : const Color(0xFF2E7D5B),
-          onColor: isDark ? const Color(0xFF0A3322) : Colors.white,
-          container: isDark ? const Color(0xFF1F4D38) : const Color(0xFFCFE9D9),
-          onContainer: isDark ? const Color(0xFFCFE9D9) : const Color(0xFF0F3D2A),
+          color: isDark ? const Color(0xFF34D399) : const Color(0xFF047857),
+          onColor: isDark ? const Color(0xFF022C22) : Colors.white,
+          container: isDark ? const Color(0xFF064E3B) : const Color(0xFFD1FAE5),
+          onContainer: isDark ? const Color(0xFFD1FAE5) : const Color(0xFF064E3B),
         );
       case UrgencyLevel.infoGap:
         return UrgencyToken(
           level: level,
-          label: "Info gap",
-          icon: Icons.help_outline_rounded,
-          color: scheme.tertiary,
-          onColor: scheme.onTertiary,
-          container: scheme.tertiaryContainer,
-          onContainer: scheme.onTertiaryContainer,
+          label: "Low",
+          icon: Icons.info_outline_rounded,
+          color: scheme.secondary,
+          onColor: scheme.onSecondary,
+          container: scheme.secondaryContainer,
+          onContainer: scheme.onSecondaryContainer,
         );
     }
   }
