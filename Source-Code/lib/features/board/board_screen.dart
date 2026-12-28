@@ -1,13 +1,18 @@
 import "package:flutter/foundation.dart";
 import "package:material_ui/material_ui.dart";
 import "../../app_scope.dart";
+import "../../core/widgets/empty_state.dart";
+import "../../core/widgets/metric_tile.dart";
 import "../../models/relief_request.dart";
 import "../../models/priority_tier.dart";
+import "../../models/prioritization_engine.dart";
 import "../../theme/app_theme.dart";
 import "../../theme/tokens.dart";
 import "widgets/request_card.dart";
 import "request_detail_sheet.dart";
 import "add_request_screen.dart";
+
+enum BoardSort { priority, newest, affectedPeople, completeness }
 
 class BoardScreen extends StatefulWidget {
   final ValueListenable<int>? refreshListenable;
@@ -22,6 +27,7 @@ class _BoardScreenState extends State<BoardScreen> {
   String _query = "";
   String _category = "All";
   bool _gapsOnly = false;
+  BoardSort _sort = BoardSort.priority;
 
   @override
   void initState() {
@@ -55,14 +61,18 @@ class _BoardScreenState extends State<BoardScreen> {
   }
 
   Future<void> _reload() async {
+    final next = AppScope.of(context).requests.list();
     setState(() {
-      _future = AppScope.of(context).requests.list();
+      _future = next;
     });
-    await _future;
+    await next;
   }
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
+
     return FutureBuilder<List<ReliefRequest>>(
       future: _future,
       builder: (context, snap) {
@@ -89,84 +99,129 @@ class _BoardScreenState extends State<BoardScreen> {
           ),
           body: RefreshIndicator(
             onRefresh: _reload,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final wide = constraints.maxWidth > 900;
-                return ListView(
-                  padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 96),
-                  children: [
-                    Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1100),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text("Relief Prioritization Board", style: Theme.of(context).textTheme.headlineSmall),
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(
-                            "Sort by urgency, surface information gaps, and act safely.",
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          _SummaryRow(critical: critical, gaps: gaps, ready: ready, wide: wide),
-                          const SizedBox(height: AppSpacing.md),
-                          TextField(
-                            decoration: const InputDecoration(
-                              prefixIcon: Icon(Icons.search),
-                              hintText: "Search title, location, category...",
-                              labelText: "Search requests",
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 96),
+              children: [
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1120),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text("Relief Prioritization Board", style: Theme.of(context).textTheme.headlineSmall),
+                        const SizedBox(height: 2),
+                        Text(
+                          "Sort by urgency, surface information gaps, and act safely.",
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: MetricTile(
+                                label: "Critical",
+                                value: "$critical",
+                                icon: Icons.error_outline_rounded,
+                                color: scheme.error,
+                              ),
                             ),
-                            onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+                            const SizedBox(width: AppSpacing.sm),
+                            Expanded(
+                              child: MetricTile(
+                                label: "Info gaps",
+                                value: "$gaps",
+                                icon: Icons.help_outline_rounded,
+                                color: scheme.tertiary,
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            Expanded(
+                              child: MetricTile(
+                                label: "Ready",
+                                value: "$ready",
+                                icon: Icons.verified_outlined,
+                                color: AppTheme.success(brightness),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        TextField(
+                          decoration: const InputDecoration(
+                            prefixIcon: Icon(Icons.search),
+                            hintText: "Search title, family, location, category...",
+                            labelText: "Search requests",
                           ),
-                          const SizedBox(height: AppSpacing.sm),
-                          Semantics(
-                            label: "Category filters",
-                            child: SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
-                                children: [
-                                  for (final c in categories)
-                                    Padding(
-                                      padding: const EdgeInsets.only(right: AppSpacing.xs),
-                                      child: ChoiceChip(
-                                        label: Text(c),
-                                        selected: _category == c,
-                                        onSelected: (_) => setState(() => _category = c),
-                                      ),
+                          onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        Semantics(
+                          label: "Category filters",
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                for (final c in categories)
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: AppSpacing.xs),
+                                    child: ChoiceChip(
+                                      label: Text(c),
+                                      selected: _category == c,
+                                      onSelected: (_) => setState(() => _category = c),
                                     ),
-                                ],
-                              ),
+                                  ),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: AppSpacing.xs),
-                          FilterChip(
-                            avatar: const Icon(Icons.report_gmailerrorred_rounded, size: 18),
-                            label: const Text("Information gaps only"),
-                            selected: _gapsOnly,
-                            onSelected: (v) => setState(() => _gapsOnly = v),
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          if (filtered.isEmpty)
-                            Card(
-                              child: Padding(
-                                padding: const EdgeInsets.all(AppSpacing.lg),
-                                child: Center(
-                                  child: Text(
-                                    all.isEmpty
-                                        ? "No relief requests yet. Add one to begin triage."
-                                        : "No requests match these filters. Clear search or filters to see all requests.",
-                                    textAlign: TextAlign.center,
-                                    style: Theme.of(context).textTheme.bodyMedium,
-                                  ),
-                                ),
-                              ),
-                            )
-                          else
-                            ..._buildGrouped(filtered),
-                        ]),
-                      ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Wrap(
+                          spacing: AppSpacing.sm,
+                          runSpacing: AppSpacing.xs,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            FilterChip(
+                              avatar: const Icon(Icons.report_gmailerrorred_rounded, size: 18),
+                              label: const Text("Information gaps only"),
+                              selected: _gapsOnly,
+                              onSelected: (v) => setState(() => _gapsOnly = v),
+                            ),
+                            DropdownButton<BoardSort>(
+                              value: _sort,
+                              underline: const SizedBox.shrink(),
+                              onChanged: (v) => setState(() => _sort = v ?? BoardSort.priority),
+                              items: const [
+                                DropdownMenuItem(value: BoardSort.priority, child: Text("Sort: Priority")),
+                                DropdownMenuItem(value: BoardSort.newest, child: Text("Sort: Newest")),
+                                DropdownMenuItem(value: BoardSort.affectedPeople, child: Text("Sort: Most affected")),
+                                DropdownMenuItem(value: BoardSort.completeness, child: Text("Sort: Least complete")),
+                              ],
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        if (filtered.isEmpty)
+                          EmptyState(
+                            icon: Icons.inbox_outlined,
+                            title: all.isEmpty ? "No relief requests yet" : "No matching requests",
+                            message: all.isEmpty
+                                ? "Add a relief request to begin prioritization and gap checks."
+                                : "Clear search or adjust category and gap filters to see all requests.",
+                          )
+                        else if (_sort == BoardSort.priority)
+                          ..._buildGrouped(filtered)
+                        else
+                          ...filtered.map(_buildCard),
+                        const SizedBox(height: AppSpacing.sm),
+                        Text(
+                          PrioritizationEngine.decisionSupportDisclaimer,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
                     ),
-                  ],
-                );
-              },
+                  ),
+                ),
+              ],
             ),
           ),
         );
@@ -178,18 +233,27 @@ class _BoardScreenState extends State<BoardScreen> {
     final list = all.where((r) {
       final q = _query.isEmpty ||
           r.title.toLowerCase().contains(_query) ||
+          r.personOrFamilyName.toLowerCase().contains(_query) ||
           r.locationLabel.toLowerCase().contains(_query) ||
           r.category.toLowerCase().contains(_query);
       final cat = _category == "All" || r.category == _category;
       final gap = !_gapsOnly || r.hasInfoGaps;
       return q && cat && gap;
     }).toList();
-    list.sort((a, b) {
-      final tierCmp = _tierRank(a.tier).compareTo(_tierRank(b.tier));
-      if (tierCmp != 0) return tierCmp;
-      return b.urgencyScore.compareTo(a.urgencyScore);
-    });
+
+    list.sort((a, b) => switch (_sort) {
+          BoardSort.priority => _comparePriority(a, b),
+          BoardSort.newest => b.createdAt.compareTo(a.createdAt),
+          BoardSort.affectedPeople => b.affectedPeople.compareTo(a.affectedPeople),
+          BoardSort.completeness => a.completenessPercent.compareTo(b.completenessPercent),
+        });
     return list;
+  }
+
+  int _comparePriority(ReliefRequest a, ReliefRequest b) {
+    final tierCmp = _tierRank(a.tier).compareTo(_tierRank(b.tier));
+    if (tierCmp != 0) return tierCmp;
+    return b.urgencyScore.compareTo(a.urgencyScore);
   }
 
   int _tierRank(PriorityTier t) => switch (t) {
@@ -199,103 +263,47 @@ class _BoardScreenState extends State<BoardScreen> {
         PriorityTier.monitor => 3,
       };
 
+  Widget _buildCard(ReliefRequest r) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: RequestCard(
+        request: r,
+        onTap: () async {
+          final updated = await showModalBottomSheet<ReliefRequest>(
+            context: context,
+            isScrollControlled: true,
+            useSafeArea: true,
+            builder: (_) => RequestDetailSheet(request: r),
+          );
+          if (updated != null) {
+            await _reload();
+          }
+        },
+      ),
+    );
+  }
+
   List<Widget> _buildGrouped(List<ReliefRequest> items) {
     final groups = <PriorityTier, List<ReliefRequest>>{};
     for (final r in items) {
       groups.putIfAbsent(r.tier, () => []).add(r);
     }
-    final order = [PriorityTier.critical, PriorityTier.high, PriorityTier.moderate, PriorityTier.monitor];
+    const order = [PriorityTier.critical, PriorityTier.high, PriorityTier.moderate, PriorityTier.monitor];
     final widgets = <Widget>[];
     for (final tier in order) {
       final bucket = groups[tier];
       if (bucket == null || bucket.isEmpty) continue;
       widgets.add(Padding(
         padding: const EdgeInsets.only(bottom: AppSpacing.xs, top: AppSpacing.xs),
-        child: Text(tier.label.toUpperCase(), style: Theme.of(context).textTheme.labelLarge),
+        child: Text(
+          "${tier.label.toUpperCase()} (${bucket.length})",
+          style: Theme.of(context).textTheme.labelLarge,
+        ),
       ));
       for (final r in bucket) {
-        widgets.add(Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-          child: RequestCard(
-            request: r,
-            onTap: () async {
-              final updated = await showModalBottomSheet<ReliefRequest>(
-                context: context,
-                isScrollControlled: true,
-                useSafeArea: true,
-                builder: (_) => RequestDetailSheet(request: r),
-              );
-              if (updated != null) {
-                await _reload();
-              }
-            },
-          ),
-        ));
+        widgets.add(_buildCard(r));
       }
     }
     return widgets;
-  }
-}
-
-class _SummaryRow extends StatelessWidget {
-  final int critical;
-  final int gaps;
-  final int ready;
-  final bool wide;
-  const _SummaryRow({required this.critical, required this.gaps, required this.ready, required this.wide});
-
-  @override
-  Widget build(BuildContext context) {
-    final readyColor = AppTheme.success(Theme.of(context).brightness);
-    final cards = [
-      _SummaryCard(label: "Critical", value: "$critical", color: Theme.of(context).colorScheme.error),
-      _SummaryCard(label: "Info gaps", value: "$gaps", color: Theme.of(context).colorScheme.tertiary),
-      _SummaryCard(label: "Ready", value: "$ready", color: readyColor),
-    ];
-    if (wide) {
-      return Wrap(
-        spacing: AppSpacing.sm,
-        runSpacing: AppSpacing.sm,
-        children: [
-          for (final c in cards) SizedBox(width: 220, child: c),
-        ],
-      );
-    }
-    return Row(
-      children: [
-        Expanded(child: cards[0]),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(child: cards[1]),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(child: cards[2]),
-      ],
-    );
-  }
-}
-
-class _SummaryCard extends StatelessWidget {
-  final String label;
-  final String value;
-  final Color color;
-  const _SummaryCard({required this.label, required this.value, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: "$label: $value",
-      child: Container(
-        padding: const EdgeInsets.all(AppSpacing.sm),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.10),
-          borderRadius: AppRadius.card,
-          border: Border.all(color: color.withValues(alpha: 0.35)),
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: color, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 2),
-          Text(label, style: Theme.of(context).textTheme.labelMedium),
-        ]),
-      ),
-    );
   }
 }
