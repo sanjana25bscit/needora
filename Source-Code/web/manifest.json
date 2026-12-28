@@ -1,11 +1,11 @@
 {
-    "name": "needora",
-    "short_name": "needora",
+    "name": "Needora",
+    "short_name": "Needora",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0F2942",
+    "theme_color": "#0F2942",
+    "description": "Offline-first relief request prioritization board, disaster readiness guides, and triage practice companion.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
