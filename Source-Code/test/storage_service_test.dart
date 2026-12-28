@@ -51,5 +51,14 @@ void main() {
       final out = await svc.readJsonMap("m");
       expect(out["g1"], ["a", "b"]);
     });
+
+    test("gracefully returns fallback when SharedPreferences factory throws", () async {
+      final failing = StorageService(prefsFactory: () => Future.error(StateError("disk error")));
+      expect(await failing.readRaw("x"), isNull);
+      expect(await failing.readJsonList("x"), isEmpty);
+      expect(await failing.readJsonMap("x"), isEmpty);
+      await failing.writeRaw("x", "val");
+      await failing.remove("x");
+    });
   });
 }

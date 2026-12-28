@@ -49,5 +49,27 @@ void main() {
       expect(list.where((r) => r.hasInfoGaps).length, 1);
       expect(list.where((r) => r.category == "Power/Access").length, 1);
     });
+
+    test("findById and delete manage request lifecycle safely", () async {
+      final repo = ReliefRequestRepository(StorageService());
+      final item = ReliefRequest(
+        id: "del-1",
+        title: "Temporary shelter check",
+        category: "Shelter",
+        locationLabel: "Zone C",
+        severity: 2,
+        urgencyScore: 20,
+        missingInfoFields: const [],
+        verifiedInfoFields: const ["accessStatus"],
+        status: RequestStatus.newReport,
+        recommendedAction: "Monitor",
+        createdAt: DateTime(2026, 1, 1),
+      );
+      await repo.upsert(item);
+      expect((await repo.findById("del-1"))?.title, "Temporary shelter check");
+      expect(await repo.delete("del-1"), isTrue);
+      expect(await repo.delete("del-1"), isFalse);
+      expect(await repo.findById("del-1"), isNull);
+    });
   });
 }

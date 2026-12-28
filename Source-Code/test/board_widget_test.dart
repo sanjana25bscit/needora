@@ -46,11 +46,20 @@ void main() {
     expect(find.textContaining("Minor cuts reported"), findsNothing);
   });
 
-  testWidgets("board search filters requests", (tester) async {
+  testWidgets("board search filters requests and clears via clear action", (tester) async {
     await _pumpApp(tester);
     await tester.enterText(find.byType(TextField).first, "wheelchair");
     await tester.pumpAndSettle();
     expect(find.textContaining("Wheelchair user"), findsOneWidget);
     expect(find.textContaining("Insulin needed"), findsNothing);
+
+    await tester.enterText(find.byType(TextField).first, "no-match-xyz");
+    await tester.pumpAndSettle();
+    expect(find.text("No matching requests"), findsOneWidget);
+    expect(find.text("Clear filters"), findsOneWidget);
+
+    await tester.tap(find.text("Clear filters"));
+    await tester.pumpAndSettle();
+    expect(find.textContaining("Insulin needed"), findsOneWidget);
   });
 }

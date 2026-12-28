@@ -65,4 +65,26 @@ void main() {
     expect(item.missingInfoFields.length, lessThan(2));
     expect(item.verifiedInfoFields.isNotEmpty, isTrue);
   });
+
+  testWidgets("request detail deletes request after confirmation", (tester) async {
+    final repo = await _pumpApp(tester);
+    final beforeCount = (await repo.list()).length;
+
+    final card = find.textContaining("Insulin needed").first;
+    await tester.scrollUntilVisible(card, 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text("Delete request"));
+    await tester.pumpAndSettle();
+    expect(find.text("Delete relief request?"), findsOneWidget);
+
+    await tester.tap(find.text("Delete"));
+    await tester.pumpAndSettle();
+
+    final after = await repo.list();
+    expect(after.length, beforeCount - 1);
+    expect(after.any((r) => r.id == "rr-med-001"), isFalse);
+  });
 }
