@@ -1,9 +1,10 @@
-﻿import "package:material_ui/material_ui.dart";
+import "package:material_ui/material_ui.dart";
 import "../data/storage_service.dart";
 import "../data/repositories/relief_request_repository.dart";
 import "../data/repositories/readiness_guide_repository.dart";
 import "../data/repositories/triage_session_repository.dart";
 import "../data/repositories/seed_repository.dart";
+import "../data/repositories/activity_log_repository.dart";
 
 class AppScope extends InheritedWidget {
   final StorageService storage;
@@ -11,6 +12,7 @@ class AppScope extends InheritedWidget {
   final ReadinessGuideRepository guides;
   final TriageSessionRepository triage;
   final SeedRepository seed;
+  final ActivityLogRepository activityLog;
 
   const AppScope({
     super.key,
@@ -19,6 +21,7 @@ class AppScope extends InheritedWidget {
     required this.guides,
     required this.triage,
     required this.seed,
+    required this.activityLog,
     required super.child,
   });
 
