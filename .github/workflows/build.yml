@@ -1,9 +1,6 @@
-name: Build Needora Android & Web (artifacts only)
+name: Build Needora Android & Web (Manual)
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
@@ -34,7 +31,7 @@ jobs:
         working-directory: Source-Code
         run: |
           if [ ! -d "android" ] || [ ! -d "web" ]; then
-            flutter create . --project-name needora --org com.example --platforms=android,web
+            flutter create . --project-name needora --org com.needora.app --platforms=android,web
           fi
 
       - name: Install dependencies
@@ -47,7 +44,6 @@ jobs:
 
       - name: Run Flutter tests
         working-directory: Source-Code
-        continue-on-error: true
         run: flutter test
 
       - name: Build Web (Chrome support check)
